@@ -101,11 +101,7 @@ def _api_error_details(resp):
 
 
 def _should_try_next_model(status_code, error_message):
-    if status_code == 429 or 500 <= status_code < 600:
-        return True
-    if status_code == 404 and "No endpoints found" in str(error_message):
-        return True
-    return False
+    return status_code not in {401, 402, 403}
 
 
 def _sanitize_messages(messages):
@@ -123,7 +119,8 @@ def _call_ai_api(messages, model=None):
         return "❌ API-ключ не найден. Проверьте настройки (.env или secrets)."
 
     api_messages = _sanitize_messages(messages)
-    last_error = None
+    last_status_code = None
+    last_model = None
     last_retry_after = None
 
     for selected_model in _model_chain(model):
@@ -152,7 +149,8 @@ def _call_ai_api(messages, model=None):
                 return f"❌ Пустой или некорректный ответ API: {data}"
 
             error_message, retry_after = _api_error_details(resp)
-            last_error = f"{selected_model}: {error_message}"
+            last_status_code = resp.status_code
+            last_model = selected_model
             last_retry_after = retry_after or last_retry_after
 
             if _should_try_next_model(resp.status_code, error_message):
@@ -160,8 +158,9 @@ def _call_ai_api(messages, model=None):
 
             return f"❌ Ошибка API ({resp.status_code}): {error_message}"
 
-        except Exception as e:
-            last_error = f"{selected_model}: {e}"
+        except Exception:
+            last_status_code = None
+            last_model = selected_model
             continue
 
     if last_retry_after:
@@ -170,7 +169,15 @@ def _call_ai_api(messages, model=None):
             f"Попробуйте еще раз примерно через {int(float(last_retry_after))} секунд."
         )
 
-    return f"❌ Не удалось получить ответ от доступных LLM-моделей. Последняя ошибка: {last_error}"
+    if last_status_code is not None:
+        return (
+            "❌ Сервис ИИ временно недоступен. Попробуйте ещё раз позже "
+            f"(модель: {last_model}, статус: {last_status_code})."
+        )
+    return (
+        "❌ Сервис ИИ временно недоступен. Попробуйте ещё раз позже "
+        f"(модель: {last_model})."
+    )
 
 
 # === Публичные функции ===
