@@ -193,7 +193,8 @@ streamlit run Home.py
 2. **Добавить в `.env`**:
    ```env
    OPENAI_API_KEY=sk-or-v1-xxxxx
-   OPENROUTER_MODEL=cognitivecomputations/dolphin-mistral-24b-venice-edition:free
+   OPENROUTER_MODEL=google/gemma-4-31b-it:free
+   OPENROUTER_FALLBACK_MODELS=google/gemma-4-26b-a4b-it:free,nvidia/nemotron-3-ultra-550b-a55b:free
    ```
 
 ---
