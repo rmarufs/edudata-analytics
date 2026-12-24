@@ -27,14 +27,15 @@ def _read_model_list(name, default_models):
 API_KEY = _read_secret_or_env("OPENAI_API_KEY")
 DEFAULT_LLM_MODEL = _read_secret_or_env(
     "OPENROUTER_MODEL",
-    "google/gemma-4-31b-it:free",
+    "nvidia/nemotron-3.5-lightning:free",
 )
 
 FALLBACK_LLM_MODELS = _read_model_list(
     "OPENROUTER_FALLBACK_MODELS",
     [
+        "google/gemma-4-31b-it:free",
         "google/gemma-4-26b-a4b-it:free",
-        "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "z-ai/glm-5.3:free",
     ],
 )
 
@@ -139,7 +140,7 @@ def _call_ai_api(messages, model=None):
                     "temperature": 0.3,
                     "max_tokens": 1200,
                 },
-                timeout=30
+                timeout=60
             )
 
             if resp.status_code == 200:
